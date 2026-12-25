@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session instruction",
+    "description": "Saves one fixed instruction per session and appends it to the system prompt for every model request in that session only. Click the Instruction button in the composer's left tool row to edit it, enable it, or turn it off. Disabled and empty by default; turning it off supersedes the instruction from the next request onward (earlier prompt text in the conversation history is not deleted)."
+  }
+}
