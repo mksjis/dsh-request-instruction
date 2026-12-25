@@ -1,0 +1,6 @@
+# dsh bundle patch: mounts this plugin as one row of the profile's plugin tree.
+# The same row carries the host half (index.js) and, through `dsh.client` in
+# package.json, the browser half (client.js).
+- insert:
+    - id: request-instruction
+      name: 'dsh-request-instruction'

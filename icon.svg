@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Session instruction">
+  <path d="M6 9.5C6 7.6 7.6 6 9.5 6h15C26.4 6 28 7.6 28 9.5v11c0 1.9-1.6 3.5-3.5 3.5H16l-6 5v-5H9.5C7.6 24 6 22.4 6 20.5v-11Z" fill="#4D6BFE"/>
+  <path d="M11 11.5h12M11 15.5h9M11 19.5h6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M25.5 17.5l4-4 2 2-4 4-2.6.6.6-2.6Z" fill="#FFB84D" stroke="#4D6BFE" stroke-width="1"/>
+</svg>
