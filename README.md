@@ -4,8 +4,8 @@ Per-session fixed instruction for [DeepSeek Harness](https://github.com/deepseek
 
 ## What it does
 
-- Adds a compact **Instruction** (固定指令) button to the composer's left tool row.
-- Opens a dialog to edit, enable, or disable a fixed instruction for the current session.
+- Adds a compact **Instruction** (固定指令) control with a direct on/off switch to the composer's left tool row.
+- Clicking the switch enables or disables the saved instruction immediately; clicking the label opens a dialog to edit the instruction text.
 - Registers one system-prompt section on each live Agent. The section returns the instruction when enabled and non-empty, and an empty string otherwise, so turning the instruction off supersedes it from the next request onward.
 - Stores settings per session id in a profile storage domain, so different sessions stay independent.
 - Is disabled and empty by default. Earlier prompt text already stored in the conversation history is not deleted when the instruction is turned off.
@@ -22,9 +22,9 @@ Requires DSH `0.3.0-rc.5` or newer within the `0.3.x` line.
 
 ## Usage
 
-1. Click **固定指令 / Instruction** in the composer's left tool row.
-2. Enable the switch, enter the fixed instruction, and click **保存 / Save**.
-3. From the next request onward, the instruction is part of that session's system prompt. The button's status dot and tooltip show whether it is active.
+1. Click the switch beside **固定指令 / Instruction** in the composer's left tool row to toggle an existing instruction immediately.
+2. Click the label to open the dialog, enter or edit the text, and click **保存 / Save**. If no text exists yet, using the switch opens the editor so you can fill it in.
+3. From the next request onward, the instruction is part of that session's system prompt. The switch position and tooltip show whether it is active.
 
 The plugin makes no network requests and adds no tools or model calls. Settings are stored only in the profile's storage domain.
 
