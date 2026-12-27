@@ -16,6 +16,9 @@ window.__ModuleLoader__.load({
       trigger: '固定指令',
       triggerOn: '固定指令（已启用）',
       triggerOff: '固定指令（未启用）',
+      edit: '编辑固定指令',
+      turnOn: '启用固定指令',
+      turnOff: '停用固定指令',
       title: '会话固定指令',
       desc: '为当前会话保存一段固定指令。启用后，它会在每次模型请求时作为系统提示词的一部分生效；只影响当前会话，停用后从下一次请求起不再应用。',
       enableLabel: '为此会话启用固定指令',
@@ -41,6 +44,9 @@ window.__ModuleLoader__.load({
       trigger: 'Instruction',
       triggerOn: 'Fixed instruction (enabled)',
       triggerOff: 'Fixed instruction (disabled)',
+      edit: 'Edit fixed instruction',
+      turnOn: 'Enable fixed instruction',
+      turnOff: 'Disable fixed instruction',
       title: 'Session fixed instruction',
       desc: 'Save a fixed instruction for this session. When enabled, it takes effect as part of the system prompt on every model request. Other sessions are not affected, and turning it off stops applying it from the next request.',
       enableLabel: 'Enable the fixed instruction for this session',
@@ -64,13 +70,19 @@ window.__ModuleLoader__.load({
     };
 
     const CSS = `
-.ri-trigger{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap;flex:none;transition:background-color .14s ease,color .14s ease,border-color .14s ease,box-shadow .14s ease;}
-.ri-trigger:hover{background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary);}
-.ri-trigger:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;}
-.ri-trigger[data-open="true"]{background:var(--dsw-alias-interactive-bg-active);border-color:var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);}
-.ri-trigger[data-active="true"]{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-border-l2);}
-.ri-dot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-idle-primary);flex:none;transition:background-color .14s ease,box-shadow .14s ease;}
-.ri-trigger[data-active="true"] .ri-dot{background:var(--dsw-alias-state-success-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-success-primary) 20%,transparent);}
+.ri-control{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 4px 0 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1;white-space:nowrap;flex:none;transition:background-color .14s ease,color .14s ease,border-color .14s ease,box-shadow .14s ease;}
+.ri-control:hover{border-color:var(--dsw-alias-border-l2);}
+.ri-control[data-open="true"]{background:var(--dsw-alias-interactive-bg-active);border-color:var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);}
+.ri-control[data-active="true"]{color:var(--dsw-alias-label-primary);background:color-mix(in srgb,var(--dsw-alias-button-info-fill) 10%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-button-info-fill) 45%,transparent);}
+.ri-trigger{display:inline-flex;align-items:center;height:100%;padding:0;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap;}
+.ri-trigger:hover{color:var(--dsw-alias-label-primary);}
+.ri-trigger:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:3px;}
+.ri-quick-switch{position:relative;flex:none;width:30px;height:16px;padding:0;margin:0;border:0;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-label-secondary) 28%,transparent);cursor:pointer;outline:none;transition:background-color .16s ease,box-shadow .16s ease;}
+.ri-quick-switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--dsw-alias-label-on-color);box-shadow:0 1px 2px rgba(0,0,0,.28);transition:transform .16s ease,background-color .16s ease;}
+.ri-control[data-active="true"] .ri-quick-switch{background:var(--dsw-alias-label-primary);}
+.ri-control[data-active="true"] .ri-quick-switch::after{transform:translateX(14px);background:var(--dsw-alias-bg-base);}
+.ri-quick-switch:focus-visible{box-shadow:0 0 0 2px var(--dsw-alias-bg-base),0 0 0 4px var(--dsw-alias-brand-primary);}
+.ri-quick-switch:disabled{opacity:.5;cursor:not-allowed;}
 .ri-dialog{width:min(540px,calc(100vw - 32px));max-height:calc(100vh - 48px);margin:auto;padding:0;border:0;background:transparent;color:var(--dsw-alias-label-primary);}
 .ri-dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(2px);}
 .ri-card{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:16px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);box-shadow:0 24px 64px rgba(0,0,0,.5),0 2px 8px rgba(0,0,0,.18);color:var(--dsw-alias-label-primary);font:inherit;}
@@ -123,7 +135,7 @@ window.__ModuleLoader__.load({
 .ri-btn-primary:active:not(:disabled){transform:translateY(1px);}
 .ri-retry{flex:none;padding:0;border:0;background:none;color:var(--dsw-alias-label-primary);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
 .ri-retry:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;border-radius:3px;}
-@media (prefers-reduced-motion:reduce){.ri-trigger,.ri-dot,.ri-card,.ri-x,.ri-toggle,.ri-toggle-input,.ri-toggle-input::after,.ri-textarea,.ri-btn{transition:none;}.ri-dialog[open] .ri-card,.ri-spinner{animation:none;}}
+@media (prefers-reduced-motion:reduce){.ri-control,.ri-trigger,.ri-quick-switch,.ri-quick-switch::after,.ri-card,.ri-x,.ri-toggle,.ri-toggle-input,.ri-toggle-input::after,.ri-textarea,.ri-btn{transition:none;}.ri-dialog[open] .ri-card,.ri-spinner{animation:none;}}
 `;
 
     async function errorCode(response) {
@@ -207,13 +219,6 @@ window.__ModuleLoader__.load({
       }, [load]);
 
       React.useEffect(() => {
-        if (!open) return undefined;
-        const controller = new AbortController();
-        load(controller.signal);
-        return () => controller.abort();
-      }, [open, load]);
-
-      React.useEffect(() => {
         const dialog = dialogRef.current;
         if (dialog === null) return;
         if (open && !dialog.open) dialog.showModal();
@@ -231,6 +236,55 @@ window.__ModuleLoader__.load({
         setDraft((current) => ({ ...current, ...patch }));
         setError('');
         setNotice('');
+      };
+
+      const openEditor = () => {
+        setDraft(saved);
+        setError('');
+        setNotice('');
+        setOpen(true);
+      };
+
+      const handleQuickToggle = async () => {
+        if (saving || loading || !loaded) return;
+        const nextEnabled = !active;
+        if (nextEnabled && saved.text.trim().length === 0) {
+          setDraft({ ...saved, enabled: true });
+          setError('');
+          setNotice('');
+          setOpen(true);
+          return;
+        }
+        const previous = saved;
+        setSaved({ ...saved, enabled: nextEnabled });
+        setSaving(true);
+        setError('');
+        setNotice('');
+        try {
+          const response = await fetch(ROUTE, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ sessionId, enabled: nextEnabled, text: saved.text.trim() }),
+          });
+          if (!response.ok) {
+            const code = await errorCode(response);
+            throw Object.assign(new Error(code || 'save_failed'), { code });
+          }
+          const data = await response.json();
+          const next = {
+            enabled: data?.enabled === true,
+            text: typeof data?.text === 'string' ? data.text : '',
+          };
+          setSaved(next);
+          setDraft(next);
+        } catch (caught) {
+          setSaved(previous);
+          setDraft(previous);
+          setError(caught?.code === 'unknown_session' ? t('errorUnknownSession') : t('saveError'));
+          setOpen(true);
+        } finally {
+          setSaving(false);
+        }
       };
 
       const handleSave = async () => {
@@ -284,20 +338,35 @@ window.__ModuleLoader__.load({
         null,
         h('style', null, CSS),
         h(
-          'button',
+          'span',
           {
-            type: 'button',
-            className: 'ri-trigger',
+            className: 'ri-control',
             'data-active': active ? 'true' : 'false',
             'data-open': open ? 'true' : 'false',
-            title: active ? t('triggerOn') : t('triggerOff'),
-            'aria-label': active ? t('triggerOn') : t('triggerOff'),
-            'aria-haspopup': 'dialog',
-            'aria-expanded': open,
-            onClick: () => setOpen(true),
           },
-          h('span', { className: 'ri-dot', 'aria-hidden': 'true' }),
-          h('span', null, t('trigger')),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'ri-trigger',
+              title: t('edit'),
+              'aria-label': t('edit'),
+              'aria-haspopup': 'dialog',
+              'aria-expanded': open,
+              onClick: openEditor,
+            },
+            t('trigger'),
+          ),
+          h('button', {
+            type: 'button',
+            className: 'ri-quick-switch',
+            role: 'switch',
+            'aria-checked': active,
+            'aria-label': active ? t('turnOff') : t('turnOn'),
+            title: active ? t('turnOff') : t('turnOn'),
+            disabled,
+            onClick: handleQuickToggle,
+          }),
         ),
         h(
           'dialog',
