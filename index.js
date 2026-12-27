@@ -207,10 +207,6 @@ export async function apply(ctx) {
                 sendJson(response, 400, { error: 'invalid_session', message: 'invalid sessionId' });
                 return;
               }
-              if (ctx.agents.get(sessionId) === undefined) {
-                sendJson(response, 404, { error: 'unknown_session', message: 'unknown session' });
-                return;
-              }
               const record = table.get(sessionId);
               sendJson(response, 200, {
                 enabled: record?.enabled === true,
@@ -243,10 +239,6 @@ export async function apply(ctx) {
             const sessionId = body.sessionId;
             if (!validSessionId(sessionId)) {
               sendJson(response, 400, { error: 'invalid_session', message: 'invalid sessionId' });
-              return;
-            }
-            if (ctx.agents.get(sessionId) === undefined) {
-              sendJson(response, 404, { error: 'unknown_session', message: 'unknown session' });
               return;
             }
             if (typeof body.enabled !== 'boolean' || typeof body.text !== 'string') {
