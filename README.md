@@ -7,7 +7,7 @@ Per-session fixed instruction for [DeepSeek Harness](https://github.com/deepseek
 - Adds a compact **Instruction** (固定指令) control with a direct on/off switch to the composer's left tool row.
 - Clicking the switch enables or disables the saved instruction immediately; clicking the label opens a dialog to edit the instruction text.
 - Registers one system-prompt section on each live Agent. The section returns the instruction when enabled and non-empty, and an empty string otherwise, so turning the instruction off supersedes it from the next request onward.
-- Stores settings per session id in a profile storage domain, so different sessions stay independent.
+- Stores settings per session id in a durable profile storage domain, so different sessions stay independent and settings survive DSH restarts.
 - Is disabled and empty by default. Earlier prompt text already stored in the conversation history is not deleted when the instruction is turned off.
 
 ## Install
