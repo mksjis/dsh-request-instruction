@@ -243,6 +243,10 @@ window.__ModuleLoader__.load({
         setError('');
         setNotice('');
         setOpen(true);
+        if (!loaded && !loading) {
+          const controller = new AbortController();
+          load(controller.signal);
+        }
       };
 
       const handleQuickToggle = async () => {
