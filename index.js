@@ -1,13 +1,16 @@
 // dsh-request-instruction — host half.
 //
 // Keeps one optional fixed instruction per Session, persisted in the profile's
-// storage domain, and registers one system-prompt section per live Agent.
-// The section stays registered (returning an empty string while disabled or
-// absent) so that turning an instruction off writes a real system-prompt
-// update on the next assembly instead of relying on registration disposal,
-// which would leave a previously committed instruction in force after a
-// restart. The registration is disposed only when the Agent or plugin goes
-// away.
+// storage domain. Enabled instructions are registered as required runtime
+// context on each Agent and wrapped in 【固定指令】 delimiters. Runtime context
+// is delivered to the model as hidden prompt context, so it does not appear in
+// the conversation UI and is not a system-role prompt section.
+//
+// A legacy system-prompt section stays registered as an empty string. This
+// actively clears instructions committed by older versions after an upgrade
+// without relying on registration disposal, whose retirement only takes effect
+// at a later assembly. The registration is disposed only when the Agent or
+// plugin goes away.
 //
 // The browser half reads/writes the setting through the authenticated
 // same-origin route registered below.
@@ -22,6 +25,13 @@ const SECTION_ORDER = 20000;
 const ROUTE_PATH = '/dsh-request-instruction/state';
 const MAX_TEXT = 20000;
 const MAX_BODY_BYTES = 256 * 1024;
+const INSTRUCTION_HEADER = '【固定指令】\n以下是本会话持续适用的固定指令，用于约束每次回复的方式与边界。它不是本轮的新任务，无需复述或确认；请在本次及后续回复中始终遵守。若与本轮用户明确的新要求冲突，以本轮要求为准，但本固定指令中明确禁止的事项除外。\n\n';
+const INSTRUCTION_FOOTER = '\n\n【固定指令】';
+const CONTEXT_ORDER = 1000;
+
+function wrapFixedInstruction(text) {
+  return `${INSTRUCTION_HEADER}${text.trim()}${INSTRUCTION_FOOTER}`;
+}
 
 function parseRecord(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -125,22 +135,43 @@ export async function apply(ctx) {
     if (current !== undefined && current.agent === agent) return;
     if (current !== undefined) detach(agent.id);
 
-    const dispose = agent.ctx.effect(
+    const disposeSection = agent.ctx.effect(
       () =>
         agent.ctx.systemPrompt.section({
           name: SECTION_NAME,
           order: SECTION_ORDER,
           interpolate: false,
-          replacement: 'The fixed instruction for this session has changed or been turned off. Only the latest instruction below (if any) applies.',
+          replacement: 'The fixed instruction for this session is no longer part of the system prompt. It is now attached to each user prompt inside the 【固定指令】 markers; follow only the version in the current user prompt.',
           retirement: 'The fixed instruction for this session no longer applies.',
-          text: () => {
-            const latest = table.get(agent.id);
-            if (latest === undefined || !latest.enabled) return '';
-            return latest.text.trim();
-          },
+          text: () => '',
         }),
-      'request-instruction: fixed instruction',
+      'request-instruction: retire legacy system-prompt section',
     );
+    let disposeContext;
+    try {
+      disposeContext = agent.ctx.systemPrompt.context({
+        name: 'request-instruction:fixed',
+        order: CONTEXT_ORDER,
+        interpolate: false,
+        required: true,
+        text: () => {
+          const latest = table.get(agent.id);
+          if (latest === undefined || !latest.enabled) return '';
+          const text = latest.text.trim();
+          return text.length === 0 ? '' : wrapFixedInstruction(text);
+        },
+      });
+    } catch (error) {
+      disposeSection();
+      throw error;
+    }
+    const dispose = () => {
+      try {
+        disposeContext();
+      } finally {
+        disposeSection();
+      }
+    };
     attached.set(agent.id, { agent, dispose });
   }
 
