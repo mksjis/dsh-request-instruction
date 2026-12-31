@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Session instruction",
-    "description": "Saves one fixed instruction per session and appends it to the system prompt for every model request in that session only. A direct switch sits beside the Instruction control in the composer's left tool row: use it to enable or disable instantly, and click the label to edit the text. Settings are persisted across DSH restarts. Disabled and empty by default; turning it off supersedes the instruction from the next request onward (earlier prompt text in the conversation history is not deleted)."
+    "description": "Saves one fixed instruction per session and adds it as hidden runtime prompt context for the model, wrapped in 【固定指令】 markers; it is not displayed in the chat transcript and is not injected as a system-role prompt section. A direct switch sits beside the Instruction control in the composer's left tool row: use it to enable or disable instantly, and click the label to edit the text. Settings are persisted across DSH restarts. Disabled and empty by default; turning it off removes the context at the next assembly."
   }
 }
