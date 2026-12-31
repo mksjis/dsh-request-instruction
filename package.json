@@ -1,6 +1,6 @@
 {
   "name": "dsh-request-instruction",
-  "version": "1.0.2",
+  "version": "1.1.1",
   "type": "module",
   "description": "Per-session fixed instruction appended to every model request's system prompt, editable from the composer.",
   "keywords": [
