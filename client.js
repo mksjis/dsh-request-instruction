@@ -40,6 +40,7 @@ window.__ModuleLoader__.load({
       retry: '重试',
       errorUnknownSession: '当前会话已不可用，无法读取或保存固定指令。',
       sessionOnly: '仅当前会话生效',
+      sharedWithParent: '继承自主对话的固定指令',
     };
     const EN = {
       trigger: 'Instruction',
@@ -68,6 +69,7 @@ window.__ModuleLoader__.load({
       retry: 'Retry',
       errorUnknownSession: 'This session is no longer available, so the instruction cannot be read or saved.',
       sessionOnly: 'Applies to this session only',
+      sharedWithParent: 'Inherited from the parent conversation',
     };
 
     const CSS = `
@@ -182,6 +184,7 @@ window.__ModuleLoader__.load({
       const [saving, setSaving] = React.useState(false);
       const [error, setError] = React.useState('');
       const [notice, setNotice] = React.useState('');
+      const [inherited, setInherited] = React.useState(cached?.inherited === true);
       const requestSeq = React.useRef(0);
       const mountedRef = React.useRef(true);
 
@@ -211,11 +214,13 @@ window.__ModuleLoader__.load({
             const next = {
               enabled: data?.enabled === true,
               text: typeof data?.text === 'string' ? data.text : '',
+              inherited: data?.inherited === true,
             };
             STATE_CACHE.set(sessionId, next);
             if (!mountedRef.current) return;
             setSaved(next);
             setDraft(next);
+            setInherited(next.inherited);
             setLoaded(true);
           } catch (caught) {
             if (caught?.name === 'AbortError' || signal.aborted || requestId !== requestSeq.current) return;
@@ -278,7 +283,7 @@ window.__ModuleLoader__.load({
         }
         const previous = saved;
         const optimistic = { ...saved, enabled: nextEnabled };
-        STATE_CACHE.set(sessionId, optimistic);
+        STATE_CACHE.set(sessionId, { ...optimistic, inherited });
         setSaved(optimistic);
         setSaving(true);
         setError('');
@@ -297,13 +302,15 @@ window.__ModuleLoader__.load({
           const next = {
             enabled: data?.enabled === true,
             text: typeof data?.text === 'string' ? data.text : '',
+            inherited: data?.inherited === true,
           };
           STATE_CACHE.set(sessionId, next);
           if (!mountedRef.current) return;
           setSaved(next);
           setDraft(next);
+          setInherited(next.inherited);
         } catch (caught) {
-          STATE_CACHE.set(sessionId, previous);
+          STATE_CACHE.set(sessionId, { ...previous, inherited });
           if (mountedRef.current) {
             setSaved(previous);
             setDraft(previous);
@@ -345,11 +352,13 @@ window.__ModuleLoader__.load({
           const next = {
             enabled: data?.enabled === true,
             text: typeof data?.text === 'string' ? data.text : '',
+            inherited: data?.inherited === true,
           };
           STATE_CACHE.set(sessionId, next);
           if (!mountedRef.current) return;
           setSaved(next);
           setDraft(next);
+          setInherited(next.inherited);
           setNotice(t('saved'));
         } catch (caught) {
           if (mountedRef.current) {
@@ -533,7 +542,7 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'ri-foot' },
-              h('span', { className: 'ri-scope' }, t('sessionOnly')),
+              h('span', { className: 'ri-scope' }, inherited ? t('sharedWithParent') : t('sessionOnly')),
               h(
                 'div',
                 { className: 'ri-actions' },
