@@ -118,6 +118,26 @@ export async function apply(ctx) {
   const domain = await ctx.storageDomain.open(DOMAIN_SPEC);
   const table = domain.table('instructions');
   const attached = new Map(); // sessionId -> { agent, dispose }
+  const conversationRoots = new Map(); // sessionId -> root conversation sessionId
+
+  function resolveConversationRoot(sessionId) {
+    const visited = new Set();
+    let current = sessionId;
+    while (!visited.has(current)) {
+      visited.add(current);
+      const known = conversationRoots.get(current);
+      if (known !== undefined) {
+        current = known;
+        break;
+      }
+      const agent = ctx.agents.get(current);
+      const header = agent?.session?.header;
+      if (header === undefined || header.origin !== 'subagent') break;
+      if (header.parentSession === undefined) break;
+      current = header.parentSession;
+    }
+    return current;
+  }
 
   function detach(sessionId, agent) {
     const current = attached.get(sessionId);
@@ -134,6 +154,8 @@ export async function apply(ctx) {
     const current = attached.get(agent.id);
     if (current !== undefined && current.agent === agent) return;
     if (current !== undefined) detach(agent.id);
+    const rootSessionId = resolveConversationRoot(agent.id);
+    conversationRoots.set(agent.id, rootSessionId);
 
     const disposeSection = agent.ctx.effect(
       () =>
@@ -155,7 +177,7 @@ export async function apply(ctx) {
         interpolate: false,
         required: true,
         text: () => {
-          const latest = table.get(agent.id);
+          const latest = table.get(rootSessionId);
           if (latest === undefined || !latest.enabled) return '';
           const text = latest.text.trim();
           return text.length === 0 ? '' : wrapFixedInstruction(text);
@@ -238,11 +260,14 @@ export async function apply(ctx) {
                 sendJson(response, 400, { error: 'invalid_session', message: 'invalid sessionId' });
                 return;
               }
-              const record = table.get(sessionId);
+              const rootSessionId = resolveConversationRoot(sessionId);
+              const record = table.get(rootSessionId);
               sendJson(response, 200, {
                 enabled: record?.enabled === true,
                 text: record?.text ?? '',
                 updatedAt: record?.updatedAt ?? 0,
+                rootSessionId,
+                inherited: rootSessionId !== sessionId,
               });
               return;
             }
@@ -286,9 +311,10 @@ export async function apply(ctx) {
               return;
             }
 
+            const rootSessionId = resolveConversationRoot(sessionId);
             const record = { enabled: body.enabled, text, updatedAt: Date.now() };
-            await table.put(sessionId, record);
-            const agent = ctx.agents.get(sessionId);
+            await table.put(rootSessionId, record);
+            const agent = ctx.agents.get(rootSessionId);
             if (agent !== undefined) {
               try {
                 sync(agent);
@@ -296,7 +322,11 @@ export async function apply(ctx) {
                 ctx.logger.warn(`[request-instruction] failed to sync agent after save: ${String(error)}`);
               }
             }
-            sendJson(response, 200, record);
+            sendJson(response, 200, {
+              ...record,
+              rootSessionId,
+              inherited: rootSessionId !== sessionId,
+            });
           } catch (error) {
             if (error?.code === 'body_too_large') {
               sendJson(response, 413, { error: 'body_too_large', message: 'request body too large' });
