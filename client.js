@@ -11,6 +11,7 @@ window.__ModuleLoader__.load({
     const NS = 'request-instruction';
     const ROUTE = '/dsh-request-instruction/state';
     const MAX_TEXT = 20000;
+    const STATE_CACHE = new Map();
 
     const ZH = {
       trigger: '固定指令',
@@ -20,7 +21,7 @@ window.__ModuleLoader__.load({
       turnOn: '启用固定指令',
       turnOff: '停用固定指令',
       title: '会话固定指令',
-      desc: '为当前会话保存一段固定指令。启用后，它会在每次模型请求时作为系统提示词的一部分生效；只影响当前会话，停用后从下一次请求起不再应用。',
+      desc: '为当前会话保存一段固定指令。启用后，会在每次用户请求末尾追加一段带【固定指令】边界的指令块；只影响当前会话，停用后从下一次请求起不再追加。',
       enableLabel: '为此会话启用固定指令',
       textLabel: '固定指令内容',
       placeholder: '例如：除非我明确要求，否则不要修改任何文件；回答前先说明你打算怎么做。',
@@ -48,7 +49,7 @@ window.__ModuleLoader__.load({
       turnOn: 'Enable fixed instruction',
       turnOff: 'Disable fixed instruction',
       title: 'Session fixed instruction',
-      desc: 'Save a fixed instruction for this session. When enabled, it takes effect as part of the system prompt on every model request. Other sessions are not affected, and turning it off stops applying it from the next request.',
+      desc: 'Save a fixed instruction for this session. When enabled, a delimited 【固定指令】 block is appended to every user request. Other sessions are not affected, and turning it off stops appending it from the next request.',
       enableLabel: 'Enable the fixed instruction for this session',
       textLabel: 'Instruction text',
       placeholder: 'For example: do not modify any files unless I explicitly ask; explain your plan before acting.',
@@ -169,21 +170,33 @@ window.__ModuleLoader__.load({
       const errorId = `${idBase}-error`;
       const dialogRef = React.useRef(null);
 
+      const cached = STATE_CACHE.get(sessionId);
+      const initial = cached !== undefined
+        ? { enabled: cached.enabled === true, text: cached.text }
+        : { enabled: false, text: '' };
       const [open, setOpen] = React.useState(false);
-      const [saved, setSaved] = React.useState({ enabled: false, text: '' });
-      const [draft, setDraft] = React.useState({ enabled: false, text: '' });
+      const [saved, setSaved] = React.useState(initial);
+      const [draft, setDraft] = React.useState(initial);
       const [loading, setLoading] = React.useState(true);
-      const [loaded, setLoaded] = React.useState(false);
+      const [loaded, setLoaded] = React.useState(cached !== undefined);
       const [saving, setSaving] = React.useState(false);
       const [error, setError] = React.useState('');
       const [notice, setNotice] = React.useState('');
       const requestSeq = React.useRef(0);
+      const mountedRef = React.useRef(true);
+
+      React.useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+          mountedRef.current = false;
+        };
+      }, []);
 
       const load = React.useCallback(
         async (signal) => {
           const requestId = ++requestSeq.current;
           setLoading(true);
-          setLoaded(false);
+          if (!STATE_CACHE.has(sessionId)) setLoaded(false);
           setError('');
           setNotice('');
           try {
@@ -199,14 +212,18 @@ window.__ModuleLoader__.load({
               enabled: data?.enabled === true,
               text: typeof data?.text === 'string' ? data.text : '',
             };
+            STATE_CACHE.set(sessionId, next);
+            if (!mountedRef.current) return;
             setSaved(next);
             setDraft(next);
             setLoaded(true);
           } catch (caught) {
             if (caught?.name === 'AbortError' || signal.aborted || requestId !== requestSeq.current) return;
-            setError(caught?.code === 'unknown_session' ? t('errorUnknownSession') : t('loadError'));
+            if (mountedRef.current) {
+              setError(caught?.code === 'unknown_session' ? t('errorUnknownSession') : t('loadError'));
+            }
           } finally {
-            if (requestId === requestSeq.current) setLoading(false);
+            if (mountedRef.current && requestId === requestSeq.current) setLoading(false);
           }
         },
         [sessionId, t],
@@ -260,7 +277,9 @@ window.__ModuleLoader__.load({
           return;
         }
         const previous = saved;
-        setSaved({ ...saved, enabled: nextEnabled });
+        const optimistic = { ...saved, enabled: nextEnabled };
+        STATE_CACHE.set(sessionId, optimistic);
+        setSaved(optimistic);
         setSaving(true);
         setError('');
         setNotice('');
@@ -279,15 +298,20 @@ window.__ModuleLoader__.load({
             enabled: data?.enabled === true,
             text: typeof data?.text === 'string' ? data.text : '',
           };
+          STATE_CACHE.set(sessionId, next);
+          if (!mountedRef.current) return;
           setSaved(next);
           setDraft(next);
         } catch (caught) {
-          setSaved(previous);
-          setDraft(previous);
-          setError(caught?.code === 'unknown_session' ? t('errorUnknownSession') : t('saveError'));
-          setOpen(true);
+          STATE_CACHE.set(sessionId, previous);
+          if (mountedRef.current) {
+            setSaved(previous);
+            setDraft(previous);
+            setError(caught?.code === 'unknown_session' ? t('errorUnknownSession') : t('saveError'));
+            setOpen(true);
+          }
         } finally {
-          setSaving(false);
+          if (mountedRef.current) setSaving(false);
         }
       };
 
@@ -322,13 +346,17 @@ window.__ModuleLoader__.load({
             enabled: data?.enabled === true,
             text: typeof data?.text === 'string' ? data.text : '',
           };
+          STATE_CACHE.set(sessionId, next);
+          if (!mountedRef.current) return;
           setSaved(next);
           setDraft(next);
           setNotice(t('saved'));
         } catch (caught) {
-          setError(caught?.code === 'unknown_session' ? t('errorUnknownSession') : t('saveError'));
+          if (mountedRef.current) {
+            setError(caught?.code === 'unknown_session' ? t('errorUnknownSession') : t('saveError'));
+          }
         } finally {
-          setSaving(false);
+          if (mountedRef.current) setSaving(false);
         }
       };
 
@@ -347,6 +375,8 @@ window.__ModuleLoader__.load({
             className: 'ri-control',
             'data-active': active ? 'true' : 'false',
             'data-open': open ? 'true' : 'false',
+            'data-loading': !loaded ? 'true' : 'false',
+            'aria-busy': !loaded,
           },
           h(
             'button',
@@ -542,7 +572,7 @@ window.__ModuleLoader__.load({
           'request-instruction: dictionaries',
         );
         const t = ctx.locale.bind(NS);
-        const Entry = (props) => h(Launcher, { ...props, locale: ctx.locale, t });
+        const Entry = (props) => h(Launcher, { key: props.sessionId, ...props, locale: ctx.locale, t });
         ctx.slots.inject('conversation.input.left', () =>
           ctx.slots.register(
             {
